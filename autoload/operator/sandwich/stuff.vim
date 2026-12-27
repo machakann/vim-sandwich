@@ -290,6 +290,13 @@ function! s:check_textobj_diff(head, tail, candidate, opt_noremap) abort  "{{{
     let target.head1 = s:lib.c2p(coord.head)
     let target.tail1 = s:lib.get_left_pos(s:lib.c2p(coord.inner_head))
     let target.head2 = s:lib.get_right_pos(s:lib.c2p(coord.inner_tail))
+    " The built-in inner-tag object selects the closing '<' for an empty tag.
+    " It belongs to the closing bun, rather than to the empty content.
+    if a:candidate.external[0] ==# "\<Plug>(textobj-sandwich-tag-i)"
+          \ && coord.inner_head == coord.inner_tail
+          \ && getline(coord.inner_head[0])[coord.inner_head[1] - 1 : ] =~# '^</'
+      let target.head2 = s:lib.c2p(coord.inner_head)
+    endif
     let target.tail2 = s:lib.c2p(coord.tail)
 
     if target.head1 == a:head && target.tail2 == a:tail

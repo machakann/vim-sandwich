@@ -49,6 +49,35 @@ function! s:suite.delete() abort "{{{
   normal 1GsdT
   call g:assert.equals(getline(1), 'foo', 'failed at #2')
 endfunction "}}}
+
+function! s:suite.delete_empty_tag() abort "{{{
+  call setline(1, '<p></p>')
+  normal 1G0sdt
+  call g:assert.equals(getline(1), '', 'empty tag')
+
+  call setline(1, '<div><p></p></div>')
+  normal 1G0f<sdt
+  call g:assert.equals(getline(1), '<div></div>', 'nested empty tag')
+
+  call setline(1, '<p>x</p>')
+  normal 1G0sdt
+  call g:assert.equals(getline(1), 'x', 'single character content')
+
+  call setline(1, 'before <p></p> after')
+  normal 1G0f<sdt
+  call g:assert.equals(getline(1), 'before  after', 'surrounding text')
+
+  call setline(1, '<p></p>')
+  let selection = &selection
+  try
+    set selection=exclusive
+    normal 1G0sdT
+  finally
+    let &selection = selection
+  endtry
+  call g:assert.equals(getline(1), '', 'exclusive selection and T')
+endfunction "}}}
+
 function! s:suite.replace() abort "{{{
   " #1
   call setline(1, '<p>foo</p>')
