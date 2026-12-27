@@ -288,15 +288,8 @@ function! s:check_textobj_diff(head, tail, candidate, opt_noremap) abort  "{{{
   if has_key(a:candidate, 'excursus')
     let coord = a:candidate.excursus.coord
     let target.head1 = s:lib.c2p(coord.head)
-    let target.tail1 = s:lib.get_left_pos(s:lib.c2p(coord.inner_head))
-    let target.head2 = s:lib.get_right_pos(s:lib.c2p(coord.inner_tail))
-    " The built-in inner-tag object selects the closing '<' for an empty tag.
-    " It belongs to the closing bun, rather than to the empty content.
-    if a:candidate.external[0] ==# "\<Plug>(textobj-sandwich-tag-i)"
-          \ && coord.inner_head == coord.inner_tail
-          \ && getline(coord.inner_head[0])[coord.inner_head[1] - 1 : ] =~# '^</'
-      let target.head2 = s:lib.c2p(coord.inner_head)
-    endif
+    let [target.tail1, target.head2] = s:get_textobj_bun_edges(
+          \ a:candidate.external[0], s:lib.c2p(coord.inner_head), s:lib.c2p(coord.inner_tail))
     let target.tail2 = s:lib.c2p(coord.tail)
 
     if target.head1 == a:head && target.tail2 == a:tail
@@ -351,7 +344,7 @@ function! s:check_textobj_diff(head, tail, candidate, opt_noremap) abort  "{{{
           \ && target.tail1 != s:null_pos && target.head2 != s:null_pos
           \ && s:lib.is_ahead(target.tail1, target.head1)
           \ && s:lib.is_ahead(target.tail2, target.head2)
-      let [target.tail1, target.head2] = s:lib.get_wider_region(target.tail1, target.head2)
+      let [target.tail1, target.head2] = s:get_textobj_bun_edges(textobj_i, target.tail1, target.head2)
       let found = 1
       break
     endif
@@ -373,6 +366,16 @@ function! s:check_textobj_diff(head, tail, candidate, opt_noremap) abort  "{{{
   else
     return s:null_4pos
   endif
+endfunction
+"}}}
+function! s:get_textobj_bun_edges(textobj, inner_head, inner_tail) abort "{{{
+  " For an empty built-in tag, the selected '<' starts the closing bun.
+  if a:textobj ==# "\<Plug>(textobj-sandwich-tag-i)"
+        \ && a:inner_head == a:inner_tail
+        \ && getline(a:inner_head[1])[a:inner_head[2] - 1 : ] =~# '^</'
+    return [s:lib.get_left_pos(a:inner_head), a:inner_tail]
+  endif
+  return s:lib.get_wider_region(a:inner_head, a:inner_tail)
 endfunction
 "}}}
 function! s:get_textobj_region(cursor, cmd, visualmode, count, key_seq) abort "{{{

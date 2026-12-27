@@ -55,6 +55,18 @@ function! s:suite.delete_empty_tag() abort "{{{
   normal 1G0sdt
   call g:assert.equals(getline(1), '', 'empty tag')
 
+  call setline(1, '<p></p>')
+  normal 1G0f<sdt
+  call g:assert.equals(getline(1), '', 'cursor on closing tag')
+
+  call setline(1, '<p></p>')
+  normal 1G0f<sdT
+  call g:assert.equals(getline(1), '', 'cursor on closing tag with T')
+
+  call setline(1, '<p></p>')
+  normal 1G0vatsd
+  call g:assert.equals(getline(1), '', 'visual deletion of empty tag')
+
   call setline(1, '<div><p></p></div>')
   normal 1G0f<sdt
   call g:assert.equals(getline(1), '<div></div>', 'nested empty tag')
